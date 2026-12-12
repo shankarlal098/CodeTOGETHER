@@ -18,15 +18,20 @@ const authRouter = require('./src/routes/userAuth');
 
 const cookieParser = require('cookie-parser');
 const cors = require("cors");
-const CLIENT_URL = process.env.CLIENT_URL;
+const initializeSocket = require("./src/socket/index");
 
+const rawOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "https://codetogether-mu.vercel.app",
+  process.env.CLIENT_URL,
+].filter(Boolean);
 
-const initializeSocket=require("./src/socket/index");
-
+const allowedOrigins = rawOrigins.map((origin) => origin.replace(/\/$/, ""));
 
 app.use(cors({
-    origin: "https://codetogether-mu.vercel.app",
-    credentials: true
+  origin: allowedOrigins,
+  credentials: true
 }));
 
 // https://codetogether-mu.vercel.app

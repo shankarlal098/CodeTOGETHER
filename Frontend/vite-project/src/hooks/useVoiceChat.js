@@ -806,6 +806,8 @@ export default function useVoiceChat({
     const handleVoiceUsers = (payload) => {
       setVoiceUsers(payload.voiceUsers);
       setVoiceActive(payload.voiceActive);
+      setIsStarting(false);
+      setIsJoiningVoice(false);
     };
 
     const handleOfferNeeded = async ({ targetSessionId }) => {

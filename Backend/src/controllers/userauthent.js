@@ -126,19 +126,34 @@ const login = async (req, res) => {
     });
   }
 };
-const logout = async (req , res) => {
-   try{
-      const {token} = req.cookies;
+const logout = async (req, res) => {
+  try {
+    const { token } = req.cookies;
+    if (token) {
       const payload = jwt.decode(token);
-      await redis.set(`token:${token}` , 'Blocked');
-      await redis.expireAt(`token:${token}`, payload.exp );     
-      res.cookie("token","",{expires: new Date(0)});
-      res.send("Logged_Out Successfully");
-   }
-   catch(err){
-        res.status(503).send("Error : " + err);
-   } 
-}
+      await redis.set(`token:${token}`, "Blocked");
+      if (payload && payload.exp) {
+        await redis.expireAt(`token:${token}`, payload.exp);
+      } else {
+        await redis.expire(`token:${token}`, 3600);
+      }
+    }
+
+    res.clearCookie("token", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+    });
+
+    return res.status(200).json({
+      message: "Logged out successfully",
+    });
+  } catch (err) {
+    return res.status(500).json({
+      message: err.message || "Logout failed",
+    });
+  }
+};
 const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
@@ -180,8 +195,9 @@ const forgotPassword = async (req, res) => {
      await user.save();
        
 
+    const clientBaseUrl = (process.env.CLIENT_URL || "http://localhost:5173").replace(/\/$/, "");
     const resetLink =
-      `${process.env.CLIENT_URL}/reset-password/${resetToken}`;
+      `${clientBaseUrl}/reset-password/${resetToken}`;
 
     const response = await transporter.sendMail({
       from: process.env.EMAIL_USER,

@@ -1,5 +1,5 @@
-const {rooms,roomMessages , cleanupVoiceUser}=require("../socketStore");
-const redis=require("../../confi/redis");
+const { rooms, roomMessages, cleanupVoiceUser, disconnectTimers } = require("../socketStore");
+const redis = require("../../confi/redis");
 
 
 async function kickUser(io, socket, payload) {
@@ -47,6 +47,11 @@ async function kickUser(io, socket, payload) {
                 "You were removed by host and banned for 6 hours"
             );
 
+            // Clean up voice for this target socket session
+            cleanupVoiceUser(io, targetSocket, room);
+        } else {
+            // Clean up voice using fallback object if socket is closed
+            cleanupVoiceUser(io, { sessionId: targetUser.sessionId }, room);
         }
 
         // CANCEL RECONNECT TIMER IF EXISTS
@@ -86,13 +91,6 @@ async function kickUser(io, socket, payload) {
         users: roomData.users,
         ownerUserId: roomData.ownerUserId
     });
-      // clean up voicechat
-
-    cleanupVoiceUser(
-        io,
-        socket,
-        room
-    );
 
 }
 module.exports = {

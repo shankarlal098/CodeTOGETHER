@@ -48,6 +48,14 @@ const userSchema = new Schema({
 
     profilePicture: {
        type: String
+    },
+
+    resetPasswordToken: {
+        type: String
+    },
+
+    resetPasswordExpires: {
+        type: Date
     }
 
 }, {

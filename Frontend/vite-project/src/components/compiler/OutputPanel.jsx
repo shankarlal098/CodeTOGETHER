@@ -1,45 +1,21 @@
-// export default function OutputPanel({ output }) {
-//   return (
-//     <div className="w-full rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg">
-
-//       <div className="border-b border-[#30363d] px-5 py-4">
-//         <h2 className="text-lg font-semibold text-white">
-//           Output
-//         </h2>
-
-//         <p className="mt-1 text-sm text-gray-400">
-//           Program execution result
-//         </p>
-//       </div>
-
-//       <div className="p-4">
-//         <pre className="min-h-[130px] max-h-[320px] overflow-auto rounded-lg border border-[#30363d] bg-[#0d1117] p-4 text-sm text-[#7ee787] whitespace-pre-wrap">
-//           {output || "Run your code to see output..."}
-//         </pre>
-//       </div>
-
-//     </div>
-//   );
-// }
-
-
-
+import { Terminal } from "lucide-react";
 
 export default function OutputPanel({ output }) {
   return (
     <div className="w-full">
-      <div className="mb-2">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-          Execution Output
-        </h2>
-        <p className="text-[11px] font-medium text-slate-500">
-          Standard output & errors
-        </p>
+      <div className="mb-2 flex items-center justify-between">
+        <div className="flex items-center gap-1.5">
+          <Terminal className="h-3.5 w-3.5 text-sky-400" />
+          <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+            Execution Console
+          </h2>
+        </div>
+        <span className="text-[10px] text-slate-500 font-mono">Stdout / Stderr</span>
       </div>
 
       <div>
-        <pre className="min-h-[120px] max-h-[280px] overflow-auto rounded-xl border border-slate-800 bg-slate-950/80 p-3 font-mono text-xs text-emerald-400 whitespace-pre-wrap leading-relaxed scrollbar-thin scrollbar-thumb-slate-800">
-          {output || "Run your code to see output..."}
+        <pre className="min-h-[110px] max-h-[220px] overflow-auto rounded-xl border border-[#263145] bg-[#10141e] p-2.5 font-mono text-xs text-sky-300 whitespace-pre-wrap leading-relaxed scrollbar-thin">
+          {output || "Run code to view compilation output..."}
         </pre>
       </div>
     </div>

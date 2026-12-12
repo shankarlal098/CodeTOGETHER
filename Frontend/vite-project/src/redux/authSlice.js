@@ -97,8 +97,8 @@ const authSlice = createSlice({
 
   initialState: {
     user: null,
-    isAuthenticated: true,
-    loading: false,
+    isAuthenticated: false,
+    loading: true,
     error: null
   },
 

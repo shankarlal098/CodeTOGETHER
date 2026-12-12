@@ -7,49 +7,60 @@ export default function EditorBox({
   onMount,
   canEdit,
 }) {
-  // Monaco mount hone par custom sleek theme configuration
+  // Monaco mount hone par custom sleek developer dark theme with light-blue accents
   function handleEditorDidMount(editor, monaco) {
-    monaco.editor.defineTheme("custom-dark", {
+    monaco.editor.defineTheme("dev-dark", {
       base: "vs-dark",
       inherit: true,
-      rules: [],
+      rules: [
+        { token: "comment", foreground: "6272a4", fontStyle: "italic" },
+        { token: "keyword", foreground: "38bdf8", fontStyle: "bold" },
+        { token: "string", foreground: "a5f3fc" },
+        { token: "number", foreground: "7dd3fc" },
+        { token: "type", foreground: "38bdf8" },
+      ],
       colors: {
-        "editor.background": "#0d1117",
-        "editor.lineHighlightBackground": "#161b22",
-        "editorGutter.background": "#0d1117",
-        "editorCursor.foreground": "#58a6ff",
-        "editor.selectionBackground": "#264f78",
+        "editor.background": "#121722",
+        "editor.lineHighlightBackground": "#172030",
+        "editorGutter.background": "#121722",
+        "editorCursor.foreground": "#38bdf8",
+        "editor.selectionBackground": "#1e3a5f",
+        "editorLineNumber.foreground": "#3b4861",
+        "editorLineNumber.activeForeground": "#38bdf8",
       },
     });
-    monaco.editor.setTheme("custom-dark");
+    monaco.editor.setTheme("dev-dark");
 
     if (onMount) onMount(editor);
   }
 
   return (
-    <div className="w-full rounded-2xl border border-slate-800 bg-[#0d1117] shadow-2xl transition-all">
+    <div className="w-full rounded-2xl border border-[#242d3e] bg-[#121722] shadow-2xl shadow-black/60 overflow-hidden">
       {/* Editor Header */}
-      <div className="flex items-center justify-between border-b border-slate-800/80 bg-slate-900/50 px-4 py-3">
+      <div className="flex items-center justify-between border-b border-[#242d3e] bg-[#151c28] px-4 py-2.5">
         <div className="flex items-center gap-2">
-          <div className="h-3 w-3 rounded-full bg-rose-500/80"></div>
-          <div className="h-3 w-3 rounded-full bg-amber-500/80"></div>
-          <div className="h-3 w-3 rounded-full bg-emerald-500/80"></div>
+          <div className="h-2.5 w-2.5 rounded-full bg-[#29354a]"></div>
+          <div className="h-2.5 w-2.5 rounded-full bg-[#29354a]"></div>
+          <div className="h-2.5 w-2.5 rounded-full bg-[#29354a]"></div>
+          <span className="ml-2 font-mono text-xs font-semibold text-slate-300">
+            main.{language === "javascript" ? "js" : language === "python" ? "py" : language === "cpp" ? "cpp" : "java"}
+          </span>
         </div>
 
         <div className="flex items-center gap-2">
           {!canEdit && (
-            <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-400">
-              Read Only
+            <span className="rounded-md border border-[#2d3a52] bg-[#1a2333] px-2 py-0.5 text-[10px] font-semibold text-slate-400 font-mono">
+              View Only
             </span>
           )}
-          <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
+          <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-sky-400">
             {language}
           </span>
         </div>
       </div>
 
-      {/* Monaco Container - Removed overflow-hidden to fix scroll issues */}
-      <div className="h-[450px] md:h-[600px] w-full relative">
+      {/* Monaco Container */}
+      <div className="h-[460px] md:h-[580px] w-full relative bg-[#121722]">
         <Editor
           height="100%"
           width="100%"
@@ -59,7 +70,7 @@ export default function EditorBox({
           onMount={handleEditorDidMount}
           options={{
             readOnly: !canEdit,
-            fontSize: 14,
+            fontSize: 13.5,
             fontFamily:
               "'JetBrains Mono', 'Fira Code', Consolas, Monaco, monospace",
             minimap: { enabled: false },
@@ -77,11 +88,11 @@ export default function EditorBox({
             scrollbar: {
               vertical: "visible",
               horizontal: "visible",
-              verticalScrollbarSize: 10,
-              horizontalScrollbarSize: 10,
+              verticalScrollbarSize: 8,
+              horizontalScrollbarSize: 8,
               useShadows: false,
             },
-            padding: { top: 16, bottom: 16 },
+            padding: { top: 14, bottom: 14 },
           }}
         />
       </div>

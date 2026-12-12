@@ -1,0 +1,162 @@
+# CodeTogether
+
+
+A real-time collaborative coding platform where multiple users can join a shared room, write and run code together, chat, and talk over peer-to-peer voice — all in sync, live.
+
+🔗 **[Try it live →](https://codetogether-mu.vercel.app/)**
+
+---
+
+## Features
+
+- JWT-based authentication
+- Real-time collaborative coding rooms with role-based access (Owner, Editor, Viewer)
+- Monaco-based code editor with real-time code & language sync
+- Multi-language code execution via Judge0
+- Real-time room chat
+- Peer-to-peer voice chat via WebRTC (with STUN/TURN for NAT traversal)
+- Redis-backed temporary room state (code, language) for fast reconnects
+- MongoDB for persistent user/application data
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React, Vite, Monaco Editor, Tailwind CSS |
+| Backend | Node.js, Express, Socket.IO |
+| Database | MongoDB (persistent data), Redis (temporary room state) |
+| Real-time | Socket.IO (sync + WebRTC signaling) |
+| Code Execution | Judge0 |
+| Voice | WebRTC, STUN/TURN (Twilio) |
+| Auth | JWT |
+
+---
+
+## Architecture
+
+```text
+                        React Frontend
+                 (Editor · Chat · Room UI · Voice)
+                              │
+                     HTTP  /  Socket.IO
+                              │
+                              ▼
+                    Node.js + Express Backend
+        (Auth · Room Management · Signaling · Judge0 Integration)
+                    │                     │
+           ┌────────┘                     └────────┐
+           ▼                                        ▼
+        Redis                                   MongoDB
+  (room code, language,                    (persistent user &
+   temporary state)                          application data)
+
+                    Backend  ──HTTP──▶  Judge0 (code execution)
+
+           WebRTC (peer-to-peer audio, signaled via Socket.IO)
+              User A  ◀─────────────────────▶  User B
+```
+
+Each piece of the stack is scoped to one job: Socket.IO handles real-time sync and WebRTC signaling, Redis holds fast-changing room state, MongoDB holds anything that needs to persist, and Judge0 runs user code in an isolated environment so the app server never executes it directly.
+
+---
+
+## Key Flows
+
+**Joining a room:** client connects over Socket.IO → backend finds/creates the room → user is added → current code and room state are restored from Redis → room info is broadcast to everyone connected.
+
+**Live code sync:** a `code-change` event from one user is pushed through Socket.IO to the backend, which updates Redis (so the latest code is always available to new joiners) and broadcasts the change to every other user in the room.
+
+**Code execution:** the backend submits code to Judge0 over HTTP, gets back a submission token immediately (execution is async), then polls for the result — stdout, stderr, errors, execution time, memory — and relays it to the frontend.
+
+**Voice chat:** Socket.IO is used only for *signaling* — exchanging SDP offers/answers and ICE candidates between peers. Once negotiation succeeds, audio flows directly peer-to-peer over WebRTC; Socket.IO never touches the actual audio stream. STUN helps peers discover a reachable public address; TURN relays traffic when a direct connection isn't possible (e.g. restrictive NATs).
+
+**User identity in a room:** three separate IDs are tracked per connection — `userId` (the authenticated account), `sessionId` (a browser tab/session), and `socketId` (the current Socket.IO connection, which can change on reconnect while `sessionId` stays the same).
+
+---
+
+## Getting Started
+
+### Prerequisites
+- Node.js (v18+)
+- MongoDB (local or Atlas)
+- Redis (local or hosted)
+- Judge0 API access
+- Twilio account (for STUN/TURN, optional for local dev)
+
+### Setup
+
+```bash
+git clone <repository-url>
+cd CodeTogether
+
+# Backend
+cd Backend
+npm install
+npm run dev
+
+# Frontend (in a new terminal)
+cd ../Frontend
+npm install
+npm run dev
+```
+
+### Environment Variables
+
+Create a `.env` file inside `Backend/`:
+
+```env
+MONGO_URI=
+JWT_SECRET=
+REDIS_URL=
+JUDGE0_URL=
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+```
+
+> Never commit real credentials to the repository.
+
+---
+
+## Project Structure
+
+```text
+CodeTogether
+├── Backend
+│   ├── controllers
+│   ├── models
+│   ├── routes
+│   ├── sockets
+│   ├── services
+│   ├── utils
+│   └── index.js
+└── Frontend
+    └── src
+        ├── components
+        ├── pages
+        ├── hooks
+        └── services
+```
+
+---
+
+## Security
+
+Sensitive configuration (JWT secret, DB credentials, Judge0/Twilio keys) is kept entirely in environment variables, never in code. User-submitted code is never executed on the app server — it's sandboxed and run by Judge0.
+
+---
+
+## Future Improvements
+
+- Conflict-free concurrent editing using CRDTs (via Yjs) instead of last-write-wins
+- More robust WebRTC connection-state handling and ICE candidate queuing
+- Better presence management and reconnect handling
+- Horizontal scaling for rooms across multiple server instances
+
+---
+
+## Author
+
+**Shankar Lal**
+[LinkedIn](#) · [GitHub](#) · [LeetCode](#)

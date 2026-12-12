@@ -1,7 +1,8 @@
 import { useEffect, useState, useRef, useMemo } from "react";
-import { useParams, useNavigate } from "react-router";
+import { useParams, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { socket } from "../socket/socket";
+import Navbar from "../components/common/Navbar";
 import UsersPanel from "../components/room/UsersPanel";
 import EditorBox from "../components/editor/EditorBox";
 import LanguageSelector from "../components/compiler/LanguageSelector";
@@ -9,15 +10,21 @@ import RunButton from "../components/compiler/RunButton";
 import OutputPanel from "../components/compiler/OutputPanel";
 import InputPanel from "../components/compiler/InputPanel";
 import ChatPanel from "../components/chat/ChatPanel";
-import axiosClient from "../utils/axiosClient";
-import LogoutButton from "../components/auth/LogoutButton";
 import VoicePanel from "../components/voice/VoicePanel";
 import useVoiceChat from "../hooks/useVoiceChat";
+import axiosClient from "../utils/axiosClient";
+import {
+  Copy,
+  Check,
+  LogOut,
+  Shield,
+  Code2,
+} from "lucide-react";
 
-function RoomPage() {
+export default function RoomPage() {
   const [typingUser, setTypingUser] = useState("");
-  const [code, setCode] = useState("// Start coding here...");
-  const [language, setLanguage] = useState("java");
+  const [code, setCode] = useState("// Start typing code collaboratively here...");
+  const [language, setLanguage] = useState("javascript");
   const [input, setInput] = useState("");
   const [output, setOutput] = useState("");
   const [users, setUsers] = useState([]);
@@ -25,20 +32,16 @@ function RoomPage() {
   const [message, setMessage] = useState("");
   const [runButton, setRunButton] = useState("Run");
   const [copied, setCopied] = useState(false);
-  const [ownerUserId, setOwnerUserId] = useState(""); 
+  const [ownerUserId, setOwnerUserId] = useState("");
   const [myRole, setMyRole] = useState("viewer");
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
 
-  const user = useSelector((state) => state.auth.user);
-  const dispatch = useDispatch();
+  const user = useSelector((state) => state.auth?.user);
   const navigate = useNavigate();
   const { roomId } = useParams();
-  const username = user?.firstName;
+  const username = user?.firstName || "Anonymous";
   const editorRef = useRef(null);
   const typingTimeoutRef = useRef(null);
-  const profileRef = useRef(null);
 
-  const isOwner = myRole === "admin";
   const canEdit = myRole === "admin" || myRole === "editor";
 
   const sessionId = useMemo(() => {
@@ -50,7 +53,7 @@ function RoomPage() {
     return id;
   }, []);
 
-  // WebRTC
+  // WebRTC Voice Chat Hook
   const {
     voiceUsers,
     voiceActive,
@@ -64,7 +67,7 @@ function RoomPage() {
     isMuted,
     isStarting,
     setIsStarting,
-    isJoiningVoice
+    isJoiningVoice,
   } = useVoiceChat({
     socket,
     roomId,
@@ -73,42 +76,52 @@ function RoomPage() {
     sessionId,
   });
 
-  // SOCKET LISTENERS
+  // Socket Listeners
   useEffect(() => {
     socket.on("connect", () => {
-      console.log("Connected :", socket.id);
+      console.log("Connected to room socket:", socket.id);
     });
+
     socket.on("receive-code", ({ code, language }) => {
       setCode(code);
-      setLanguage(language);
+      if (language) setLanguage(language);
     });
+
     socket.on("receive-language", ({ language }) => {
       setLanguage(language);
     });
+
     socket.on("room-users", ({ users, ownerUserId }) => {
       setUsers(users);
       setOwnerUserId(ownerUserId);
       const me = users.find((u) => u.userId === user?._id);
       if (me) setMyRole(me.role);
     });
-    socket.on("user-typing", (username) => setTypingUser(username));
+
+    socket.on("user-typing", (typingName) => setTypingUser(typingName));
     socket.on("user-stop-typing", () => setTypingUser(""));
+
     socket.on("receive-message", (newMessage) => {
       setMessages((prev) => [...prev, newMessage]);
     });
+
     socket.on("previous-messages", (oldMessages) => setMessages(oldMessages));
+
     socket.on("kicked", (msg) => {
       alert(msg);
       navigate("/join");
     });
+
     socket.on("join-denied", (msg) => {
       alert(msg);
       navigate("/join");
     });
+
     socket.on("receive-output", ({ output, language }) => {
       setOutput(output);
-      setLanguage(language);
+      if (language) setLanguage(language);
     });
+
     socket.on("system-message", (msg) => {
       setMessages((prev) => [...prev, { system: true, text: msg.text }]);
     });
@@ -127,9 +140,9 @@ function RoomPage() {
       socket.off("receive-output");
       socket.off("system-message");
     };
-  }, []);
+  }, [user?._id, navigate]);
 
-  // JOIN ROOM
+  // Join Room Socket Event & Cleanup on unmount
   useEffect(() => {
     if (!roomId || !username || !user?._id) return;
 
@@ -139,18 +152,12 @@ function RoomPage() {
       userId: user._id,
       sessionId,
     });
-  }, [roomId, username, user?._id, sessionId]);
 
-  // Handle Outside click for profile
-  useEffect(() => {
-    function handleClickOutside(e) {
-      if (profileRef.current && !profileRef.current.contains(e.target)) {
-        setShowProfileMenu(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    return () => {
+      leaveVoice();
+      socket.emit("leave-room", { room: roomId });
+    };
+  }, [roomId, username, user?._id, sessionId, leaveVoice]);
 
   function handleCodeChange(newCode) {
     if (newCode === undefined) return;
@@ -177,13 +184,24 @@ function RoomPage() {
   async function runCode() {
     try {
       setRunButton("Running...");
-      const res = await axiosClient.post("/problem/run");
-      const result = res.data[0];
-      const out = result.stdout || result.compile_output || result.stderr || "No Output";
+      const res = await axiosClient.post("/problem/run", {
+        code,
+        language,
+        input,
+      });
+      const result = res.data && res.data[0];
+      const out =
+        result?.stdout ||
+        result?.compile_output ||
+        result?.stderr ||
+        "Execution completed with no output.";
       socket.emit("share-output", { room: roomId, output: out, language });
       setOutput(out);
     } catch (err) {
-      setOutput("Error Running Code. Try Again.");
+      setOutput(
+        err?.response?.data?.message ||
+        "Execution Error: Failed to run code on compiler server."
+      );
     } finally {
       setRunButton("Run");
     }
@@ -198,10 +216,11 @@ function RoomPage() {
   function copyRoomId() {
     navigator.clipboard.writeText(window.location.href);
     setCopied(true);
-    setTimeout(() => setCopied(false), 1200);
+    setTimeout(() => setCopied(false), 1500);
   }
 
   function leaveRoom() {
+    leaveVoice();
     socket.emit("leave-room", { room: roomId });
     navigate("/join");
   }
@@ -215,280 +234,154 @@ function RoomPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-[#e6edf3] p-3 md:p-5 selection:bg-blue-500 selection:text-white">
-      {/* HEADER WITH FIXED Z-INDEX DROPDOWN */}
-      <header className="relative z-50 mb-5 rounded-2xl border border-slate-800/80 bg-[#0d1117]/80 px-5 py-3.5 backdrop-blur-xl shadow-lg">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 shadow-md shadow-blue-500/20">
-              <svg className="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-              </svg>
-            </div>
-            <div>
-              <h1 className="text-xl md:text-2xl font-black tracking-tight text-white">
-                Code<span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">Together</span>
-              </h1>
-              <p className="hidden sm:block text-[11px] font-medium text-slate-400">
-                Real-time Collaborative Coding
-              </p>
-            </div>
-          </div>
+    <div className="relative min-h-screen bg-[#0d1117] bg-grid-pattern text-slate-100 selection:bg-sky-500 selection:text-slate-950 flex flex-col">
+      {/* Top Navigation */}
+      <Navbar />
 
-          {/* PROFILE DROPDOWN MENU */}
-          <div ref={profileRef} className="relative z-50">
+      <div className="relative z-10 mx-auto w-full max-w-[1750px] flex-1 p-3 sm:p-4 flex flex-col gap-3">
+        
+        {/* Room Header Action Bar */}
+        <div className="rounded-2xl border border-[#242d3e] bg-[#151b27] px-4 py-2.5 shadow-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          
+          {/* Left: Room Info & Role */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-mono text-slate-400">Workspace:</span>
+              <span className="font-mono text-xs font-bold text-sky-400 bg-[#10141e] border border-[#263145] px-2.5 py-1 rounded-lg">
+                #{roomId}
+              </span>
+            </div>
+
             <button
-              onClick={() => setShowProfileMenu(!showProfileMenu)}
-              className="group flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-1.5 pr-3 transition-all duration-200 hover:border-slate-700 hover:bg-slate-800/60 active:scale-[0.98]"
+              onClick={copyRoomId}
+              className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                copied
+                  ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
+                  : "border border-[#263145] bg-[#10141e] text-slate-300 hover:border-sky-400 hover:text-sky-400"
+              }`}
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 text-xs font-bold text-white shadow-sm transition-transform duration-200 group-hover:scale-105">
-                {user?.firstName?.charAt(0).toUpperCase()}
-              </div>
-
-              <div className="hidden sm:flex flex-col text-left">
-                <span className="text-xs font-semibold text-slate-200 leading-tight">
-                  {user?.firstName}
-                </span>
-                <span className="text-[10px] text-slate-400">My Account</span>
-              </div>
-
-              <svg
-                className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
-                  showProfileMenu ? "rotate-180 text-blue-400" : ""
-                }`}
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>Link Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5 text-slate-400" />
+                  <span>Share</span>
+                </>
+              )}
             </button>
 
-            {/* Dropdown Menu Container */}
-            {showProfileMenu && (
-              <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-slate-800 bg-[#0d1117] backdrop-blur-2xl shadow-2xl z-50 transition-all">
-                <div className="border-b border-slate-800/80 px-4 py-3 bg-slate-900/40">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white">
-                      {user?.firstName?.charAt(0).toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-100 truncate">
-                        {user?.firstName}
-                      </p>
-                      <p className="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-                        Online
-                      </p>
-                    </div>
-                  </div>
-                </div>
+            {/* Role Badge */}
+            <span
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold font-mono ${
+                myRole === "admin"
+                  ? "border-sky-500/30 bg-sky-500/10 text-sky-400"
+                  : myRole === "editor"
+                  ? "border-[#2b374e] bg-[#1a2232] text-slate-200"
+                  : "border-[#222c3e] bg-[#10141e] text-slate-500"
+              }`}
+            >
+              <Shield className="h-3 w-3" />
+              <span>{myRole === "admin" ? "Host" : myRole === "editor" ? "Editor" : "Viewer"}</span>
+            </span>
 
-                <div className="p-1.5">
-                  <LogoutButton />
-                </div>
-              </div>
+            {/* Live Typing Indicator */}
+            {typingUser && (
+              <span className="flex items-center gap-1.5 text-xs text-slate-400 font-mono">
+                <span className="h-1.5 w-1.5 rounded-full bg-sky-400 animate-pulse"></span>
+                <span>{typingUser} is typing...</span>
+              </span>
             )}
           </div>
+
+          {/* Right: Controls & Actions */}
+          <div className="flex flex-wrap items-center gap-2">
+            {canEdit && (
+              <LanguageSelector
+                language={language}
+                onChange={handleLanguageChange}
+              />
+            )}
+
+            {canEdit && (
+              <RunButton runButton={runButton} runCode={runCode} />
+            )}
+
+            <button
+              onClick={leaveRoom}
+              className="flex items-center gap-1.5 rounded-xl border border-[#263145] bg-[#10141e] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-rose-500/50 hover:text-rose-400 transition-colors"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Leave Room</span>
+            </button>
+          </div>
         </div>
-      </header>
 
-      {/* MAIN LAYOUT */}
-      <div className="flex flex-col gap-5 lg:flex-row">
-        {/* SIDEBAR */}
-        <aside className="flex w-full flex-col gap-4 lg:w-80 shrink-0">
-          <UsersPanel
-            users={users}
-            typingUser={typingUser}
-            ownerUserId={ownerUserId}
-            myRole={myRole}
-            currentUserId={user?._id}
-            onKick={kickUser}
-          />
+        {/* Main Work Area: Left Sidebar (Panels) & Right Editor Area */}
+        <div className="flex flex-col lg:flex-row gap-3 flex-1 min-h-0">
+          
+          {/* Left Collaboration Sidebar */}
+          <aside className="w-full lg:w-80 shrink-0 flex flex-col gap-3">
+            <UsersPanel
+              users={users}
+              typingUser={typingUser}
+              ownerUserId={ownerUserId}
+              myRole={myRole}
+              currentUserId={user?._id}
+              onKick={kickUser}
+            />
 
-          <VoicePanel
-            onStartVoice={handleStartVoice}
-            handleJoinVoice={handleJoinVoice}
-            onLeaveVoice={leaveVoice}
-            voiceActive={voiceActive}
-            voiceUsers={voiceUsers}
-            currentUserId={user?._id}
-            sessionId={sessionId}
-            connectionStates={connectionStates}
-            remoteStreamsState={remoteStreamsState}
-            localStream={localStream}
-            isMuted={isMuted}
-            toggleMute={toggleMute}
-            isStarting={isStarting}
-            setIsStarting={setIsStarting}
-            isJoiningVoice={isJoiningVoice}
-          />
+            <VoicePanel
+              onStartVoice={handleStartVoice}
+              handleJoinVoice={handleJoinVoice}
+              onLeaveVoice={leaveVoice}
+              voiceActive={voiceActive}
+              voiceUsers={voiceUsers}
+              currentUserId={user?._id}
+              sessionId={sessionId}
+              connectionStates={connectionStates}
+              remoteStreamsState={remoteStreamsState}
+              localStream={localStream}
+              isMuted={isMuted}
+              toggleMute={toggleMute}
+              isStarting={isStarting}
+              setIsStarting={setIsStarting}
+              isJoiningVoice={isJoiningVoice}
+            />
 
-          <ChatPanel
-            messages={messages}
-            message={message}
-            setMessage={setMessage}
-            sendMessage={sendMessage}
-          />
-        </aside>
+            <ChatPanel
+              messages={messages}
+              message={message}
+              setMessage={setMessage}
+              sendMessage={sendMessage}
+            />
+          </aside>
 
-        {/* EDITOR & COMPILER MAIN AREA */}
-        <main className="flex-1 min-w-0 flex flex-col gap-4">
-          <div className="rounded-2xl border border-slate-800/80 bg-[#0d1117]/80 px-5 py-3.5 backdrop-blur-xl shadow-lg flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Active Room
-                </span>
-                <h2 className="text-lg font-bold text-white tracking-wide font-mono">
-                  #{roomId}
-                </h2>
+          {/* Right Editor & Execution Console */}
+          <main className="flex-1 min-w-0 flex flex-col gap-3">
+            <EditorBox
+              language={language}
+              code={code}
+              onChange={handleCodeChange}
+              onMount={(editor) => (editorRef.current = editor)}
+              canEdit={canEdit}
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-[#242d3e] bg-[#151b27] p-3 shadow-xl">
+                <InputPanel input={input} setInput={setInput} />
               </div>
 
-              <button
-                onClick={copyRoomId}
-                className={`ml-2 flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-95 ${
-                  copied
-                    ? "bg-emerald-600/20 text-emerald-400 border border-emerald-500/30"
-                    : "border border-slate-800 bg-slate-900/60 text-slate-300 hover:border-slate-700 hover:bg-slate-800 hover:text-white"
-                }`}
-              >
-                {copied ? "Copied!" : "Copy Link"}
-              </button>
+              <div className="rounded-2xl border border-[#242d3e] bg-[#151b27] p-3 shadow-xl">
+                <OutputPanel output={output} />
+              </div>
             </div>
+          </main>
 
-            <div className="flex flex-wrap items-center gap-2.5 z-40">
-              {canEdit && (
-                <LanguageSelector
-                  language={language}
-                  onChange={handleLanguageChange}
-                />
-              )}
-
-              {canEdit && (
-                <RunButton runButton={runButton} runCode={runCode} />
-              )}
-
-              <button
-                onClick={leaveRoom}
-                className="flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-400 transition-all hover:bg-rose-500/20 active:scale-95"
-              >
-                Leave Room
-              </button>
-            </div>
-          </div>
-
-          {/* EDITOR */}
-          <EditorBox
-            language={language}
-            code={code}
-            onChange={handleCodeChange}
-            onMount={(editor) => (editorRef.current = editor)}
-            canEdit={canEdit}
-          />
-
-          {/* INPUT/OUTPUT */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-slate-800 bg-[#0d1117]/80 p-4 shadow-lg backdrop-blur-xl">
-              <InputPanel input={input} setInput={setInput} />
-            </div>
-
-            <div className="rounded-2xl border border-slate-800 bg-[#0d1117]/80 p-4 shadow-lg backdrop-blur-xl">
-              <OutputPanel output={output} />
-            </div>
-          </div>
-        </main>
+        </div>
       </div>
     </div>
   );
 }
-
-export default RoomPage; 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// also bahi ye bhi samja ek baar fir se .unwrap kya hota hai jo dispatch me hai vo in logiyut
-// Notes 
-// YE BAKI HAI 
-//  1.Bhai sun redux me apen jo user name sstore kra erha hai vo refresh me ht jata hai kiyuki page refrese so 
-//  later redux me reduxstatepersiste name se kuch hota hai to vo use karna bhai taki refresh me bhi sahi rhe ye state preser username  we wil do it while buidning auth
-
-// 2.  redux code ko smjma ek baar fir se 
-
-/// 3. handle this waht if user click bropwcer back button and join new room deoes it make dubllicate soket  or waht will happen
-// at evaer time socekt id new so i dont think so but check again beacuse it make soket id by portnumber and ip or kese
-
-// scroll down and main user message on left and other all right side
-// Chat panel flow this steps 
-// first buid left panel me jo user panel ke niche add char panel  with input text areafiexed size with y overflow on
-// IMPLEMENTATION ORDER
-// STEP 1
-// Create messages state.
-// STEP 2
-// Create chat UI.
-// STEP 3
-// Create sendMessage function.
-// STEP 4
-// Backend socket event.
-// STEP 5
-// Frontend listener.
-// STEP 6
-// Auto-scroll chat.  // baki hai
-// (advanced)
-// STEP 7
-// Message timestamps. // baki hai ye bih 
-// (optional)
-// 🔥
-
-// components/chat/
-//     ChatPanel.jsx
-//     ChatMessage.jsx
-//     ChatInput.jsx
-
-
-
-// then:
-// stdin 
-// Save rooms
-// Chat panel
-// Reconnect recovery
-// Cursor presence
-// Voice room
-// Video collaboration
-// Whiteboard mode
-// Interview mode
-// Pair programming mode
-
-
-
-
-
-
-
-
-// RIGHT NOW BEST ORDER
-// 1
-// ✅ Copy room id  // done 
-// 2
-// ✅ Auto room create  // done
-// 3
-// ✅ URL based rooms //
-// 4
-// ✅ Toast notifications
-// 5
-// ✅ Reconnect handling
-// 6
-// ✅ Cursor presence

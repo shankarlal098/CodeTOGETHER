@@ -33,12 +33,21 @@ function cleanupVoiceUser(io, socket, room) {
     // TELL OTHER USERS TO CLEAN WEBRTC RESOURCES
     // ============================================
 
-    socket.to(room).emit(
-        "voice-user-left",
-        {
-            sessionId: socket.sessionId
-        }
-    );
+    if (socket && typeof socket.to === "function") {
+        socket.to(room).emit(
+            "voice-user-left",
+            {
+                sessionId: socket.sessionId
+            }
+        );
+    } else {
+        io.to(room).emit(
+            "voice-user-left",
+            {
+                sessionId: socket?.sessionId
+            }
+        );
+    }
 
     // ============================================
     // UPDATE VOICE USERS LIST

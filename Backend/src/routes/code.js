@@ -4,8 +4,7 @@ const userMiddelware = require('../middleware/usermiddleware');
 
 const {runCode} = require('../controllers/usercoderun')
 
-codeRouter.post('/run' , userMiddelware , runCode); // midllware must needed kiyuki request postman se bhi aa sakti hai 
-
+codeRouter.post('/run' , userMiddelware , runCode); 
 
 
 module.exports = codeRouter;

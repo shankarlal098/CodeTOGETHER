@@ -1,121 +1,4 @@
-// import React from "react";
-
-// export default function UsersPanel({
-//   users,
-//   typingUser,
-//   ownerUserId,
-//   myRole,
-//   currentUserId,
-//   onKick,
-// }) {
-
-//     const onlineUsers = new Set(
-//         users
-//           .filter((user) => user.online)
-//           .map((user) => user.userId?.toString())
-//       ).size;
-
-//     const totalUsers = new Set(
-//       users.map((user) => user.userId?.toString())
-//     ).size;
-//   return (
-//     <div className="w-full rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg">
-//       {/* Header */}
-//       <div className="border-b border-[#30363d] px-5 py-4">
-//         <h2 className="text-lg font-semibold text-white">
-//           Users
-//         </h2>
-
-//         <p className="mt-1 text-sm text-gray-400">
-//           {onlineUsers} Online • {totalUsers} Total
-//         </p>
-//       </div>
-
-//       {/* Users */}
-//       <div className="max-h-[420px] overflow-y-auto p-4 space-y-3">
-
-//         {users.map((u) => (
-//           <div
-//             key={u.userId}
-//             className="flex items-center justify-between rounded-lg border border-[#30363d] bg-[#0d1117] px-4 py-3 transition-all duration-200 hover:border-[#58a6ff] hover:bg-[#161b22]"
-//           >
-//             <div className="flex items-center gap-3 overflow-hidden">
-
-//               {/* Status Dot */}
-//               <span
-//                 className={`h-3 w-3 rounded-full shrink-0 ${
-//                   u.online
-//                     ? "bg-green-500 shadow-[0_0_8px_#22c55e]"
-//                     : "bg-gray-600"
-//                 }`}
-//               />
-
-//               <div className="min-w-0">
-
-//                 <div className="flex flex-wrap items-center gap-2">
-
-//                   <span className="truncate font-medium text-gray-100">
-//                     {u.username}
-//                   </span>
-
-//                   {u.userId?.toString() === ownerUserId?.toString() && (
-//                     <span className="rounded bg-yellow-500/15 px-2 py-0.5 text-xs font-medium text-yellow-300">
-//                       👑 Host
-//                     </span>
-//                   )}
-
-//                   {u.role === "editor" &&
-//                     u.userId?.toString() !== ownerUserId?.toString() && (
-//                       <span className="rounded bg-blue-500/15 px-2 py-0.5 text-xs text-blue-300">
-//                         ✏ Editor
-//                       </span>
-//                     )}
-
-//                   {u.role === "viewer" && (
-//                     <span className="rounded bg-gray-700 px-2 py-0.5 text-xs text-gray-300">
-//                       👁 Viewer
-//                     </span>
-//                   )}
-//                 </div>
-
-//                 {typingUser === u.username && (
-//                   <p className="mt-1 text-xs text-green-400 animate-pulse">
-//                     typing...
-//                   </p>
-//                 )}
-
-//                 {!u.online && (
-//                   <p className="mt-1 text-xs text-gray-500">
-//                     Offline
-//                   </p>
-//                 )}
-//               </div>
-//             </div>
-
-//            {myRole === "admin" &&
-//               u.userId?.toString() !== currentUserId?.toString() &&
-//               u.role !== "admin" && (
-//                 <button
-//                   onClick={() => onKick(u)}
-//                   className="rounded-md border border-red-500 px-3 py-1 text-xs font-medium text-red-400 transition hover:bg-red-500 hover:text-white"
-//                 >
-//                   Kick
-//                 </button>
-//             )}
-//           </div>
-//         ))}
-//       </div>
-//     </div>
-//   );
-// }
-
-// // // isme grouping baki hai vo doicks wali like shankar (4) wali types 
-
-
-
-
-
-import React from "react";
+import { Users, Crown, Shield } from "lucide-react";
 
 export default function UsersPanel({
   users,
@@ -136,100 +19,93 @@ export default function UsersPanel({
   ).size;
 
   return (
-    <div className="w-full rounded-2xl border border-slate-800/80 bg-[#0d1117]/80 shadow-lg backdrop-blur-xl overflow-hidden">
+    <div className="w-full rounded-2xl border border-[#242d3e] bg-[#151b27] shadow-xl overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-800/80 px-4 py-3.5 bg-slate-900/40">
-        <div>
-          <h2 className="text-sm font-bold text-white flex items-center gap-2">
-            <span>Members</span>
-            <span className="rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-400 border border-blue-500/20">
-              {totalUsers}
-            </span>
+      <div className="flex items-center justify-between border-b border-[#242d3e] px-4 py-3 bg-[#18202e]">
+        <div className="flex items-center gap-2">
+          <Users className="h-4 w-4 text-sky-400" />
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
+            Room Members
           </h2>
+          <span className="rounded-md bg-[#10141e] border border-[#263145] px-1.5 py-0.5 text-[10px] font-mono text-slate-400">
+            {totalUsers}
+          </span>
         </div>
 
-        <div className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 border border-emerald-500/20">
-          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-[11px] font-semibold text-emerald-400">
+        <div className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 border border-emerald-500/20">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="text-[10px] font-semibold text-emerald-400 font-mono">
             {onlineUsers} Online
           </span>
         </div>
       </div>
 
       {/* Users List */}
-      <div className="max-h-[300px] overflow-y-auto p-3 space-y-2 scrollbar-thin scrollbar-thumb-slate-800">
-        {users.map((u) => (
-          <div
-            key={u.userId}
-            className="group flex items-center justify-between rounded-xl border border-slate-800/60 bg-slate-900/40 p-2.5 transition-all duration-200 hover:border-slate-700 hover:bg-slate-800/50"
-          >
-            <div className="flex items-center gap-3 overflow-hidden">
-              {/* User Avatar with Status Dot */}
-              <div className="relative shrink-0">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-slate-700 to-slate-800 text-xs font-bold text-slate-200 border border-slate-700/50">
-                  {u.username?.charAt(0)?.toUpperCase() || "?"}
-                </div>
+      <div className="max-h-[220px] overflow-y-auto p-3 space-y-1.5 scrollbar-thin">
+        {users.map((u) => {
+          const isOwner = u.userId?.toString() === ownerUserId?.toString();
+          const isMe = u.userId?.toString() === currentUserId?.toString();
+          const canKick = myRole === "admin" && !isMe;
+
+          return (
+            <div
+              key={u.sessionId || u.socketId || u.userId}
+              className="group flex items-center justify-between rounded-xl border border-[#222b3d] bg-[#111622] p-2 px-3 transition-colors hover:border-[#2a374e] hover:bg-[#161d2c]"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                {/* Status Dot */}
                 <span
-                  className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#0d1117] ${
+                  className={`h-2 w-2 rounded-full shrink-0 ${
                     u.online
-                      ? "bg-emerald-500 shadow-[0_0_6px_#10b981]"
+                      ? "bg-emerald-400 shadow-[0_0_6px_#34d399]"
                       : "bg-slate-600"
                   }`}
+                  title={u.online ? "Online" : "Offline / Reconnecting"}
                 />
-              </div>
 
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="truncate text-xs font-semibold text-slate-200 group-hover:text-white">
+                <div className="min-w-0 flex items-center gap-1.5">
+                  <span className="truncate text-xs font-medium text-slate-200">
                     {u.username}
                   </span>
 
-                  {u.userId?.toString() === ownerUserId?.toString() && (
-                    <span className="rounded-md bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-400">
-                      👑 Host
+                  {isMe && (
+                    <span className="text-[10px] text-slate-500 font-mono">
+                      (you)
                     </span>
                   )}
 
-                  {u.role === "editor" &&
-                    u.userId?.toString() !== ownerUserId?.toString() && (
-                      <span className="rounded-md bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-blue-400">
-                        ✏ Editor
-                      </span>
-                    )}
-
-                  {u.role === "viewer" && (
-                    <span className="rounded-md bg-slate-800 border border-slate-700/50 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
-                      👁 Viewer
+                  {isOwner ? (
+                    <span className="inline-flex items-center gap-0.5 rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.2 text-[9px] font-semibold text-sky-400 font-mono">
+                      <Crown className="h-2.5 w-2.5" />
+                      Host
+                    </span>
+                  ) : u.role === "editor" ? (
+                    <span className="rounded border border-[#2b374e] bg-[#1a2333] px-1.5 py-0.2 text-[9px] font-medium text-slate-300 font-mono">
+                      Editor
+                    </span>
+                  ) : (
+                    <span className="rounded border border-[#222c3e] bg-[#10141e] px-1.5 py-0.2 text-[9px] font-medium text-slate-500 font-mono">
+                      Viewer
                     </span>
                   )}
                 </div>
+              </div>
 
-                {typingUser === u.username && (
-                  <p className="mt-0.5 text-[10px] font-medium text-emerald-400 animate-pulse">
-                    typing...
-                  </p>
-                )}
-
-                {!u.online && (
-                  <p className="mt-0.5 text-[10px] font-medium text-slate-500">
-                    Offline
-                  </p>
+              {/* Action Buttons */}
+              <div className="flex items-center gap-1 shrink-0">
+                {canKick && (
+                  <button
+                    onClick={() => onKick(u)}
+                    className="opacity-0 group-hover:opacity-100 flex items-center gap-1 rounded-md bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 text-[10px] font-medium text-rose-400 hover:bg-rose-500/20 transition-all"
+                    title="Remove and ban user"
+                  >
+                    <span>Kick</span>
+                  </button>
                 )}
               </div>
             </div>
-
-            {myRole === "admin" &&
-              u.userId?.toString() !== currentUserId?.toString() &&
-              u.role !== "admin" && (
-                <button
-                  onClick={() => onKick(u)}
-                  className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-400 transition-all duration-200 hover:bg-rose-500/20 hover:border-rose-500/50 active:scale-[0.98]"
-                >
-                  Kick
-                </button>
-              )}
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

@@ -8,13 +8,20 @@ const registerDisconnectHandler = require("./handlers/disconnectHandler");
 const registerVoiceHandlers = require("./handlers/voiceHandler");
 
 function initializeSocket(server){
+    const rawOrigins = [
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "https://codetogether-mu.vercel.app",
+        process.env.CLIENT_URL,
+    ].filter(Boolean);
+
+    const allowedOrigins = rawOrigins.map((origin) => origin.replace(/\/$/, ""));
+
     const io = new Server(server,{
         cors:{
-            origin:"https://codetogether-mu.vercel.app",
-            credentials:true
+            origin: allowedOrigins,
+            credentials: true
         }
-        
-
     });
     io.on("connection", (socket) => { 
         registerUserInRoom(io, socket); 
